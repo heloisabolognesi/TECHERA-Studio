@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+
+  /* Tech Era Primary Accent — Sampled from official team logo (#5E4394 / #56358C) */
+  --color-brand-purple-50: #f6f4fb;
+  --color-brand-purple-100: #ebe6f6;
+  --color-brand-purple-200: #d6ccef;
+  --color-brand-purple-300: #b8a6e2;
+  --color-brand-purple-400: #9277cd;
+  --color-brand-purple-500: #7455b6;
+  --color-brand-purple-600: #5e4394;
+  --color-brand-purple-700: #4f3582;
+  --color-brand-purple-800: #3d2966;
+  --color-brand-purple-900: #2c1e4a;
+  --color-brand-purple-950: #1e1635;
+
+  /* Tech Era Secondary Accent — Sampled from official team logo (#6AB42F / #72B52B) */
+  --color-brand-lime-50: #f4fae9;
+  --color-brand-lime-100: #e5f5cf;
+  --color-brand-lime-200: #c8e99f;
+  --color-brand-lime-300: #a4d965;
+  --color-brand-lime-400: #87c841;
+  --color-brand-lime-500: #72b52b;
+  --color-brand-lime-600: #6ab42f;
+  --color-brand-lime-700: #4f8820;
+  --color-brand-lime-800: #3e6a1c;
+  --color-brand-lime-900: #325518;
+
+  /* Deep Graphite & Blue-Graphite Neutrals (No pure black) */
+  --color-graphite-950: #1c1f2e;
+  --color-graphite-900: #24283b;
+  --color-graphite-800: #31374f;
+  --color-graphite-700: #444b66;
+  --color-graphite-600: #5b637d;
+  --color-graphite-500: #747c96;
+
+  /* Soft Lavender-Gray Borders & Light Maker-Lab Surfaces */
+  --color-surface-canvas: #f7f6fa;
+  --color-surface-card: #ffffff;
+  --color-surface-muted: #efedf6;
+  --color-border-soft: #e3dfee;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface-canvas);
+    color: var(--color-graphite-900);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-brand-purple-500);
+    outline-offset: 2px;
+  }
+}
