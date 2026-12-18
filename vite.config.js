@@ -13,8 +13,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: apiProxy,
+    allowedHosts: true,
   },
   preview: {
     proxy: apiProxy,
+    allowedHosts: true,
   },
 });

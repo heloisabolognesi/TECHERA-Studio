@@ -23,14 +23,25 @@ import {
 import { Badge } from '../ui/Badge';
 import { EmptyState } from '../ui/EmptyState';
 
-function ExecutionNodeTree({ node, depth = 0 }) {
-  const [expanded, setExpanded] = useState(depth < 1);
-  const statusMeta = getSupportStatusMeta(node.supportStatus);
+function asObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value
+    : {};
+}
 
-  const inputEntries = Object.entries(node.inputs || {});
-  const fieldEntries = Object.entries(node.fields || {});
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function ExecutionNodeTree({ node, depth = 0 }) {
+  const safeNode = asObject(node);
+  const [expanded, setExpanded] = useState(depth < 1);
+  const statusMeta = getSupportStatusMeta(safeNode.supportStatus);
+
+  const inputEntries = Object.entries(asObject(safeNode.inputs));
+  const fieldEntries = Object.entries(asObject(safeNode.fields));
   const hasChildren = inputEntries.some(
-    ([, val]) => val.connectedChain && val.connectedChain.length > 0
+    ([, val]) => asArray(val?.connectedChain).length > 0
   );
 
   return (
@@ -58,24 +69,24 @@ function ExecutionNodeTree({ node, depth = 0 }) {
             )}
 
             <code className="truncate font-mono font-semibold text-graphite-900">
-              {node.opcode}
+              {safeNode.opcode || 'Opcode não identificado'}
             </code>
             <span className="font-mono text-[10px] text-graphite-500">
-              #{node.blockId}
+              #{safeNode.blockId || 'sem ID'}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {node.shadow && <Badge variant="neutral">Sombra</Badge>}
+            {safeNode.shadow && <Badge variant="neutral">Sombra</Badge>}
             <Badge variant={statusMeta.badgeVariant}>{statusMeta.label}</Badge>
           </div>
         </div>
 
-        {node.mutation?.proccode && (
+        {safeNode.mutation?.proccode && (
           <p className="mt-1.5 text-[11px] text-brand-purple-800">
             Procedimento:{' '}
             <code className="font-mono font-semibold">
-              {node.mutation.proccode}
+              {safeNode.mutation.proccode}
             </code>
           </p>
         )}
@@ -104,25 +115,23 @@ function ExecutionNodeTree({ node, depth = 0 }) {
                   <span className="font-mono font-semibold text-brand-purple-800">
                     {iname}
                   </span>
-                  {ival.inlineValue && (
+                  {ival?.inlineValue && (
                     <span className="font-mono text-graphite-700">
                       = {String(ival.inlineValue.value ?? '')}
                     </span>
                   )}
-                  {ival.shadowBlock && !ival.connectedChain?.length && (
+                  {ival?.shadowBlock && !asArray(ival?.connectedChain).length && (
                     <span className="font-mono text-graphite-500">
-                      (sombra: {ival.shadowBlock.opcode})
+                      (sombra: {ival.shadowBlock.opcode || 'opcode não identificado'})
                     </span>
                   )}
                 </div>
 
-                {expanded &&
-                  ival.connectedChain &&
-                  ival.connectedChain.length > 0 && (
+                {expanded && asArray(ival?.connectedChain).length > 0 && (
                     <div className="mt-1.5 space-y-1.5">
-                      {ival.connectedChain.map((childNode) => (
+                      {asArray(ival.connectedChain).map((childNode, childIndex) => (
                         <ExecutionNodeTree
-                          key={`${iname}-${childNode.blockId}`}
+                          key={`${iname}-${childNode?.blockId || childIndex}`}
                           node={childNode}
                           depth={depth + 1}
                         />
@@ -139,11 +148,12 @@ function ExecutionNodeTree({ node, depth = 0 }) {
 }
 
 function BlockRow({ block }) {
+  const safeBlock = asObject(block);
   const [expanded, setExpanded] = useState(false);
-  const statusMeta = getSupportStatusMeta(block.supportStatus);
+  const statusMeta = getSupportStatusMeta(safeBlock.supportStatus);
 
-  const fieldEntries = Object.entries(block.fields || {});
-  const inputEntries = Object.entries(block.inputs || {});
+  const fieldEntries = Object.entries(asObject(safeBlock.fields));
+  const inputEntries = Object.entries(asObject(safeBlock.inputs));
 
   return (
     <div className="rounded-xl border border-border-soft bg-white transition-colors hover:border-brand-purple-300">
@@ -160,18 +170,19 @@ function BlockRow({ block }) {
           )}
           <div className="min-w-0">
             <p className="truncate font-mono text-xs font-bold text-graphite-900">
-              {block.opcode}
+              {safeBlock.opcode || 'Opcode não identificado'}
             </p>
             <p className="mt-0.5 text-[11px] text-graphite-600">
-              {block.category} • Alvo: {block.targetName} • ID:{' '}
-              <span className="font-mono">{block.id}</span>
+              {safeBlock.category || 'Categoria não identificada'} • Alvo:{' '}
+              {safeBlock.targetName || 'Não identificado'} • ID:{' '}
+              <span className="font-mono">{safeBlock.id || 'sem ID'}</span>
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {block.topLevel && <Badge variant="purpleSoft">Topo</Badge>}
-          {block.shadow && <Badge variant="neutral">Sombra</Badge>}
+          {safeBlock.topLevel && <Badge variant="purpleSoft">Topo</Badge>}
+          {safeBlock.shadow && <Badge variant="neutral">Sombra</Badge>}
           <Badge variant={statusMeta.badgeVariant}>{statusMeta.label}</Badge>
         </div>
       </button>
@@ -184,7 +195,7 @@ function BlockRow({ block }) {
                 Bloco pai (parent)
               </span>
               <p className="mt-0.5 font-mono font-semibold text-graphite-900">
-                {block.parent || 'Nenhum (raiz)'}
+                {safeBlock.parent || 'Nenhum (raiz)'}
               </p>
             </div>
             <div className="rounded-lg border border-border-soft bg-white p-2.5">
@@ -192,7 +203,7 @@ function BlockRow({ block }) {
                 Próximo bloco (next)
               </span>
               <p className="mt-0.5 font-mono font-semibold text-graphite-900">
-                {block.next || 'Nenhum (fim da sequência)'}
+                {safeBlock.next || 'Nenhum (fim da sequência)'}
               </p>
             </div>
             <div className="rounded-lg border border-border-soft bg-white p-2.5">
@@ -253,13 +264,13 @@ function BlockRow({ block }) {
             </div>
           </div>
 
-          {block.mutation && (
+          {safeBlock.mutation && (
             <div className="rounded-lg border border-brand-purple-200 bg-brand-purple-50/60 p-3">
               <p className="mb-1 font-semibold text-brand-purple-900">
                 Mutação do bloco
               </p>
               <pre className="overflow-x-auto font-mono text-[11px] text-graphite-800">
-                {JSON.stringify(block.mutation, null, 2)}
+                {JSON.stringify(safeBlock.mutation, null, 2)}
               </pre>
             </div>
           )}
@@ -287,45 +298,27 @@ export function ProjectAnalysisView({ interpretation }) {
   const [hideShadowBlocks, setHideShadowBlocks] = useState(false);
   const [expandedStackId, setExpandedStackId] = useState(null);
 
-  const blocks = Array.isArray(interpretation?.blocks)
-    ? interpretation.blocks
-    : [];
-  const targets = Array.isArray(interpretation?.targets)
-    ? interpretation.targets
-    : [];
-  const stacks = Array.isArray(interpretation?.stacks)
-    ? interpretation.stacks
-    : [];
-  const registry = interpretation?.blockRegistry || {
+  const blocks = asArray(interpretation?.blocks);
+  const targets = asArray(interpretation?.targets).filter(Boolean);
+  const stacks = asArray(interpretation?.stacks).filter(Boolean);
+  const registry = asObject(interpretation?.blockRegistry);
+  const safeRegistry = {
     entries: [],
     categories: [],
     statusCounts: {},
+    ...registry,
   };
-  const extensions = Array.isArray(interpretation?.extensions)
-    ? interpretation.extensions
-    : [];
-  const procedures = Array.isArray(interpretation?.procedures)
-    ? interpretation.procedures
-    : [];
-  const variables = Array.isArray(interpretation?.variables)
-    ? interpretation.variables
-    : [];
-  const lists = Array.isArray(interpretation?.lists)
-    ? interpretation.lists
-    : [];
-  const broadcasts = Array.isArray(interpretation?.broadcasts)
-    ? interpretation.broadcasts
-    : [];
-  const unresolvedBlocks = Array.isArray(interpretation?.unresolvedBlocks)
-    ? interpretation.unresolvedBlocks
-    : [];
-  const missingReferences = Array.isArray(interpretation?.missingReferences)
-    ? interpretation.missingReferences
-    : [];
+  const extensions = asArray(interpretation?.extensions).filter(Boolean);
+  const procedures = asArray(interpretation?.procedures).filter(Boolean);
+  const variables = asArray(interpretation?.variables).filter(Boolean);
+  const lists = asArray(interpretation?.lists).filter(Boolean);
+  const broadcasts = asArray(interpretation?.broadcasts).filter(Boolean);
+  const unresolvedBlocks = asArray(interpretation?.unresolvedBlocks).filter(Boolean);
+  const missingReferences = asArray(interpretation?.missingReferences).filter(Boolean);
 
   const availableCategories = useMemo(
-    () => (registry.categories || []).map((c) => c.category),
-    [registry.categories]
+    () => asArray(safeRegistry.categories).map((c) => c?.category).filter(Boolean),
+    [safeRegistry.categories]
   );
 
   const extensionNamesSet = useMemo(
@@ -522,23 +515,23 @@ export function ProjectAnalysisView({ interpretation }) {
               <span>Categorias de blocos</span>
             </h3>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {(registry.categories || []).map((cat) => (
+              {asArray(safeRegistry.categories).map((cat, catIndex) => (
                 <div
-                  key={cat.category}
+                  key={cat?.category || catIndex}
                   className="flex items-center justify-between rounded-xl border border-border-soft bg-white px-3.5 py-2.5 text-xs"
                 >
                   <div>
                     <p className="font-semibold text-graphite-900">
-                      {cat.category}
+                      {cat?.category || 'Categoria não identificada'}
                     </p>
                     <p className="text-[11px] text-graphite-500">
-                      {cat.uniqueOpcodes}{' '}
-                      {cat.uniqueOpcodes === 1
+                      {cat?.uniqueOpcodes ?? 0}{' '}
+                      {cat?.uniqueOpcodes === 1
                         ? 'opcode distinto'
                         : 'opcodes distintos'}
                     </p>
                   </div>
-                  <Badge variant="purpleSoft">{cat.totalBlocks}</Badge>
+                  <Badge variant="purpleSoft">{cat?.totalBlocks ?? 0}</Badge>
                 </div>
               ))}
             </div>
@@ -609,9 +602,18 @@ export function ProjectAnalysisView({ interpretation }) {
 
                     {isOpen && (
                       <div className="space-y-2 border-t border-border-soft p-4">
-                        {stack.steps.map((step) => (
-                          <ExecutionNodeTree key={step.blockId} node={step} />
-                        ))}
+                        {asArray(stack.steps).length === 0 ? (
+                          <p className="text-xs text-graphite-600">
+                            Esta pilha não possui etapas detalhadas no IR salvo.
+                          </p>
+                        ) : (
+                          asArray(stack.steps).map((step, stepIndex) => (
+                            <ExecutionNodeTree
+                              key={step?.blockId || stepIndex}
+                              node={step}
+                            />
+                          ))
+                        )}
                       </div>
                     )}
                   </div>

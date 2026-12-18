@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FolderKanban,
   ArrowLeft,
@@ -40,6 +40,7 @@ export function ProjectsPage({
   const [detailedProject, setDetailedProject] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState(null);
+  const detailRequestRef = useRef(0);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -64,6 +65,9 @@ export function ProjectsPage({
   }, [loadProjects]);
 
   const loadSelectedProjectDetail = useCallback(async (projectId) => {
+    const requestId = detailRequestRef.current + 1;
+    detailRequestRef.current = requestId;
+
     if (!projectId) {
       setDetailedProject(null);
       setDetailError(null);
@@ -75,8 +79,10 @@ export function ProjectsPage({
     setDetailError(null);
     try {
       const proj = await fetchTeamProjectById(projectId);
+      if (detailRequestRef.current !== requestId) return;
       setDetailedProject(proj);
     } catch (err) {
+      if (detailRequestRef.current !== requestId) return;
       setDetailedProject(null);
       setDetailError(
         err?.message ||
