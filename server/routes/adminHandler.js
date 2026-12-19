@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import { getDb, updateDb, hashPassword, publicUser, sanitizeRepository, sanitizePublication } from '../services/adminStorage.js';
 import { clearSessionCookie, getAuthenticatedUser, requireAuth, requireRole, sessionRecord, setSessionCookie } from '../services/auth.js';
 import { verifyPassword } from '../services/adminStorage.js';
-import { getGithubRepository, publishFile } from '../services/githubPublisher.js';
+import { getGithubFile, getGithubRepository, publishFile } from '../services/githubPublisher.js';
+import { getStoredProjectById } from '../services/projectStorage.js';
+import { generateMicroPythonFromIR } from '../services/micropythonGenerator.js';
 
 function sendJson(res, status, payload) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(payload)); }
 async function readJson(req) { let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 2 * 1024 * 1024) { const e = new Error('A requisição excede o limite permitido.'); e.statusCode = 413; e.code = 'BODY_TOO_LARGE'; throw e; } } try { return raw ? JSON.parse(raw) : {}; } catch { const e = new Error('Os dados enviados não são um JSON válido.'); e.statusCode = 400; e.code = 'INVALID_JSON'; throw e; } }
@@ -30,6 +32,19 @@ export async function routeAdminRequest(req, res) {
     sendJson(res, 200, { repositories: db.repositories.filter((repository) => repository.active).map((repository) => ({ id: repository.id, owner: repository.owner, name: repository.name, url: repository.url, branches: repository.branches })) });
     return true;
   }
+  const repositoryFileMatch = path.match(/^\/api\/repositories\/([^/]+)\/file$/);
+  if (req.method === 'GET' && repositoryFileMatch) {
+    requireAuth(user);
+    const db = await getDb();
+    const repository = db.repositories.find((item) => item.id === repositoryFileMatch[1] && item.active);
+    if (!repository) throw fail('Repositório não autorizado ou inexistente.', 403, 'REPOSITORY_NOT_AUTHORIZED');
+    const branch = safeText(url.searchParams.get('branch') || repository.branches[0], 'branch', 100);
+    const fileName = safeText(url.searchParams.get('path'), 'caminho do arquivo', 240);
+    if (fileName.startsWith('/') || fileName.split('/').includes('..')) throw fail('O caminho do arquivo não é seguro.');
+    if (!repository.branches.includes(branch)) throw fail('A branch selecionada não é permitida para este repositório.');
+    sendJson(res, 200, { file: await getGithubFile({ owner: repository.owner, repository: repository.name, branch, path: fileName }) });
+    return true;
+  }
   if (path.startsWith('/api/admin')) requireRole(user, 'administrator');
   else if (path === '/api/publish' || path === '/api/history') requireAuth(user);
   else return false;
@@ -52,7 +67,13 @@ export async function routeAdminRequest(req, res) {
   if (req.method === 'GET' && path === '/api/admin/integration') { const db = await getDb(); sendJson(res, 200, { configured: Boolean(process.env.GITHUB_TOKEN), repositories: db.repositories.map(sanitizeRepository), lastSuccess: db.publications.find((p) => p.status === 'success') || null, recentErrors: db.integrationErrors.slice(0, 10) }); return true; }
   if (req.method === 'GET' && path === '/api/admin/errors') { const db = await getDb(); sendJson(res, 200, { errors: db.integrationErrors.slice(0, 100) }); return true; }
   if (req.method === 'POST' && path === '/api/publish') {
-    const data = await readJson(req); const repositoryId = safeText(data.repositoryId, 'repositório'); const fileName = safeText(data.fileName, 'nome do arquivo', 240); if (fileName.startsWith('/') || fileName.split('/').includes('..')) throw fail('O caminho do arquivo não é seguro.'); const content = safeText(data.content, 'conteúdo', 500000); const commitMessage = safeText(data.commitMessage, 'mensagem do commit', 200); const db = await getDb(); const repository = db.repositories.find((r) => r.id === repositoryId && r.active); if (!repository) throw fail('Repositório não autorizado ou inexistente.', 403, 'REPOSITORY_NOT_AUTHORIZED'); const branch = data.branch || repository.branches[0]; if (!repository.branches.includes(branch)) throw fail('A branch selecionada não é permitida para este repositório.'); const base = { id: crypto.randomUUID(), userId: user.id, studentName: user.name, fileName, repositoryId, repositoryName: repository.name, repositoryUrl: repository.url, branch, commitMessage, createdAt: new Date().toISOString(), status: 'failed', githubCommitSha: null, githubCommitUrl: null, githubFileUrl: null, errorDetails: null }; try { const result = await publishFile({ owner: repository.owner, repository: repository.name, branch, path: fileName, content, commitMessage }); base.status = 'success'; base.githubCommitSha = result.sha; base.githubCommitUrl = result.commitUrl; base.githubFileUrl = result.fileUrl; await updateDb((dataDb) => { dataDb.publications.unshift(base); }); sendJson(res, 201, { publication: sanitizePublication(base) }); } catch (error) { base.errorDetails = error.message; await updateDb((dataDb) => { dataDb.publications.unshift(base); dataDb.integrationErrors.unshift({ id: crypto.randomUUID(), type: error.code || 'GITHUB_ERROR', message: error.message, createdAt: base.createdAt }); }); throw error; } return true;
+    const data = await readJson(req); const repositoryId = safeText(data.repositoryId, 'repositório'); const fileName = safeText(data.fileName, 'nome do arquivo', 240); if (fileName.startsWith('/') || fileName.split('/').includes('..')) throw fail('O caminho do arquivo não é seguro.'); const content = safeText(data.content, 'conteúdo', 500000); const commitMessage = safeText(data.commitMessage, 'mensagem do commit', 200); const db = await getDb(); const repository = db.repositories.find((r) => r.id === repositoryId && r.active); if (!repository) throw fail('Repositório não autorizado ou inexistente.', 403, 'REPOSITORY_NOT_AUTHORIZED'); const branch = data.branch || repository.branches[0]; if (!repository.branches.includes(branch)) throw fail('A branch selecionada não é permitida para este repositório.');
+    let projectName = data.projectName || null; let projectId = data.projectId || null;
+    if (projectId) { const project = await getStoredProjectById(projectId); if (!project) throw fail('Projeto de origem não encontrado.', 404, 'PROJECT_NOT_FOUND'); const generation = generateMicroPythonFromIR(project.interpretation); if (generation.status === 'blocked') throw fail('A publicação foi bloqueada porque o IR do projeto é inválido ou não possui uma geração MicroPython segura.', 422, 'GENERATION_BLOCKED'); projectName = projectName || project.metadata?.projectName || project.originalFileName; }
+    const existingFile = await getGithubFile({ owner: repository.owner, repository: repository.name, branch, path: fileName });
+    if (existingFile.exists && data.overwriteConfirmed !== true) throw fail(`O arquivo ${fileName} já existe na branch ${branch}. Confirme explicitamente a substituição antes de publicar.`, 409, 'OVERWRITE_CONFIRMATION_REQUIRED');
+    const base = { id: crypto.randomUUID(), userId: user.id, studentName: user.name, projectId, projectName, fileName, repositoryId, repositoryName: repository.name, repositoryUrl: repository.url, branch, commitMessage, createdAt: new Date().toISOString(), status: 'failed', githubCommitSha: null, githubCommitUrl: null, githubFileUrl: null, errorDetails: null };
+    try { const result = await publishFile({ owner: repository.owner, repository: repository.name, branch, path: fileName, content, commitMessage }); base.status = 'success'; base.githubCommitSha = result.sha; base.githubCommitUrl = result.commitUrl; base.githubFileUrl = result.fileUrl; await updateDb((dataDb) => { dataDb.publications.unshift(base); }); sendJson(res, 201, { publication: sanitizePublication(base) }); } catch (error) { base.errorDetails = error.message; await updateDb((dataDb) => { dataDb.publications.unshift(base); dataDb.integrationErrors.unshift({ id: crypto.randomUUID(), type: error.code || 'GITHUB_ERROR', message: error.message, createdAt: base.createdAt }); }); throw error; } return true;
   }
   return false;
 }

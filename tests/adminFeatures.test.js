@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hashPassword, verifyPassword } from '../server/services/adminStorage.js';
 import { sessionRecord } from '../server/services/auth.js';
-import { publishFile } from '../server/services/githubPublisher.js';
+import { getGithubFile, publishFile } from '../server/services/githubPublisher.js';
 
 test('credenciais são armazenadas como hash e verificadas sem expor a senha', () => {
   const credentials = hashPassword('senha-segura-123');
@@ -52,6 +52,26 @@ test('publicador transforma resposta recusada pelo GitHub em erro sem sucesso fa
   globalThis.fetch = async () => new Response(JSON.stringify({ message: 'Branch protegida' }), { status: 422 });
   try {
     await assert.rejects(() => publishFile({ owner: 'org', repository: 'repo', branch: 'main', path: 'programa.py', content: 'x', commitMessage: 'Teste' }), (error) => error.code === 'GITHUB_API_ERROR' && error.message === 'Branch protegida');
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousToken === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previousToken;
+  }
+});
+
+test('consulta de arquivo distingue arquivo existente de caminho inexistente', async () => {
+  const previousFetch = globalThis.fetch;
+  const previousToken = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = 'token-apenas-no-teste';
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({ sha: 'file-sha', html_url: 'https://github.com/org/repo/blob/main/programa.py' }), { status: 200 });
+    const existing = await getGithubFile({ owner: 'org', repository: 'repo', branch: 'main', path: 'programa.py' });
+    assert.equal(existing.exists, true);
+    assert.equal(existing.sha, 'file-sha');
+
+    globalThis.fetch = async () => new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
+    const missing = await getGithubFile({ owner: 'org', repository: 'repo', branch: 'main', path: 'novo.py' });
+    assert.equal(missing.exists, false);
+    assert.equal(missing.path, 'novo.py');
   } finally {
     globalThis.fetch = previousFetch;
     if (previousToken === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previousToken;

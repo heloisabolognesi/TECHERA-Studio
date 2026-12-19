@@ -34,6 +34,7 @@ export function ProjectsPage({
   selectedProjectId,
   onSelectProjectId,
   onOpenPython,
+  onPublishProject,
 }) {
   const [projects, setProjects] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -167,6 +168,14 @@ export function ProjectsPage({
           >
             <Code2 className="h-3.5 w-3.5" />
             <span>Abrir código Python</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onPublishProject?.(selectedProjectId)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-purple-200 bg-white px-3.5 py-2 text-xs font-semibold text-brand-purple-800 transition-colors hover:bg-brand-purple-50"
+          >
+            <Code2 className="h-3.5 w-3.5" />
+            <span>Publicar no GitHub</span>
           </button>
         </div>
 

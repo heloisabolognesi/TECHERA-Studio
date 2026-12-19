@@ -9,6 +9,7 @@ export const login = (email, password) => request('/api/auth/login', { method: '
 export const logout = () => request('/api/auth/logout', { method: 'POST' });
 export const fetchHistory = (params = '') => request(`/api/history${params}`);
 export const publishFile = (data) => request('/api/publish', { method: 'POST', body: JSON.stringify(data) });
+export const checkRepositoryFile = (repositoryId, branch, fileName) => request(`/api/repositories/${encodeURIComponent(repositoryId)}/file?branch=${encodeURIComponent(branch)}&path=${encodeURIComponent(fileName)}`);
 export const fetchOverview = () => request('/api/admin/overview');
 export const fetchStudents = () => request('/api/admin/students');
 export const createStudent = (data) => request('/api/admin/students', { method: 'POST', body: JSON.stringify(data) });
