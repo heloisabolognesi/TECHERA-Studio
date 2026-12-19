@@ -5,7 +5,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const SERVER_PORT = Number(process.env.PORT) || 3001;
-export const SERVER_HOST = process.env.HOST || '127.0.0.1';
+export const SERVER_HOST =
+  process.env.HOST ||
+  (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 
 export const DATA_DIR = path.join(__dirname, 'data');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
