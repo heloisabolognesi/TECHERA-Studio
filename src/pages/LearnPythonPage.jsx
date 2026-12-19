@@ -1,100 +1,21 @@
-import { BookOpen, Cpu, Code2, Compass, GitBranch } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ExternalLink, Lightbulb, Play, Target } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
-import { StageNotice } from '../components/ui/StageNotice';
-import { Card } from '../components/ui/Card';
+import { Card, CardHeader } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { LEARNING_MODULES, LEARNING_SOURCES } from '../data/learningContent';
 
-const PLANNED_MODULES = [
-  {
-    icon: Code2,
-    moduleNumber: '01',
-    title: 'Fundamentos de Python',
-    badge: 'Módulo planejado',
-    description:
-      'Conceitos essenciais apresentados de forma clara para estudantes: variáveis, condições, laços de repetição e funções.',
-  },
-  {
-    icon: Cpu,
-    moduleNumber: '02',
-    title: 'Do bloco ao MicroPython',
-    badge: 'Módulo planejado',
-    description:
-      'Comparação prática entre blocos do LEGO Education SPIKE App 3 e os comandos equivalentes em MicroPython.',
-  },
-  {
-    icon: Compass,
-    moduleNumber: '03',
-    title: 'Motores, sensores e navegação',
-    badge: 'Módulo planejado',
-    description:
-      'Controle de portas, velocidade, sensor de cor, sensor ultrassônico e uso do giroscópio do Hub SPIKE.',
-  },
-  {
-    icon: GitBranch,
-    moduleNumber: '04',
-    title: 'Organização de código e GitHub',
-    badge: 'Módulo planejado',
-    description:
-      'Boas práticas para dar nomes claros aos arquivos, comentar soluções do robô e colaborar com toda a equipe.',
-  },
-];
+function CodeBlock({ children }) { return <pre className="overflow-x-auto rounded-xl bg-graphite-950 p-4 font-mono text-sm leading-relaxed text-white"><code>{children}</code></pre>; }
+function Section({ title, icon: Icon, children }) { return <section className="rounded-2xl border border-border-soft bg-surface-card p-5 shadow-[0_2px_10px_rgba(44,30,74,0.04)]"><div className="mb-3 flex items-center gap-2 text-brand-purple-700"><Icon className="h-4.5 w-4.5" /><h2 className="text-base font-bold text-graphite-900">{title}</h2></div>{children}</section>; }
+
+function LessonView({ module, onBack, onPrevious, onNext, hasPrevious, hasNext }) {
+  const [selectedAnswer, setSelectedAnswer] = useState(null); const [challengeShown, setChallengeShown] = useState(false);
+  const quizAnswered = selectedAnswer !== null; const correct = selectedAnswer === module.quiz.answer;
+  return <div className="space-y-5"><button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-purple-700 hover:text-brand-purple-900"><ArrowLeft className="h-4 w-4" />Voltar para os módulos</button><Card className="overflow-hidden" padding="lg"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="font-mono text-xs font-semibold uppercase tracking-wide text-brand-purple-700">Módulo {String(module.number).padStart(2, '0')}</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-graphite-900">{module.title}</h1><p className="mt-2 max-w-3xl text-sm leading-relaxed text-graphite-600">{module.intro}</p></div><Badge variant="lime">{module.difficulty}</Badge></div><div className="mt-5 rounded-xl border border-brand-purple-100 bg-brand-purple-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-brand-purple-700">O que você vai aprender</p><p className="mt-1 text-sm text-brand-purple-900">{module.objective}</p></div></Card><Section title="Uma ideia visual" icon={Play}><div className="rounded-xl border border-dashed border-brand-purple-200 bg-surface-canvas p-5 text-center font-mono text-sm leading-loose text-graphite-800 whitespace-pre-line">{module.visual.join('\n')}</div></Section><div className="grid gap-5 lg:grid-cols-2"><Section title="Exemplo em Python" icon={BookOpen}><CodeBlock>{module.code}</CodeBlock></Section><Section title="Entendendo o código" icon={Lightbulb}><ol className="space-y-2 text-sm leading-relaxed text-graphite-700">{module.explanation.map((item, index) => <li key={item} className="flex gap-2"><span className="font-mono font-bold text-brand-purple-700">{index + 1}.</span><span>{item}</span></li>)}</ol></Section></div><Section title="Do bloco para o Python" icon={ArrowRight}><div className="grid gap-3 md:grid-cols-2"><div className="rounded-xl border border-brand-lime-200 bg-brand-lime-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-brand-lime-800">Bloco visual</p><p className="mt-2 font-mono text-sm text-brand-lime-900">{module.blockCode}</p><p className="mt-3 text-sm text-brand-lime-900">Representa: <strong>{module.blockName}</strong></p></div><div className="rounded-xl border border-brand-purple-200 bg-brand-purple-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-brand-purple-800">Explicação</p><p className="mt-2 text-sm leading-relaxed text-brand-purple-950">{module.comparison}</p></div></div></Section><Section title="Aplicação na robótica" icon={Target}><p className="text-sm leading-relaxed text-graphite-700">{module.robotics}</p></Section><div className="grid gap-5 lg:grid-cols-2"><Section title="Quiz rápido" icon={CheckCircle2}><p className="text-sm font-semibold text-graphite-900">{module.quiz.question}</p><div className="mt-3 space-y-2">{module.quiz.options.map((option, index) => <button key={option} type="button" onClick={() => setSelectedAnswer(index)} className={`block w-full rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${quizAnswered && index === module.quiz.answer ? 'border-brand-lime-400 bg-brand-lime-50 text-brand-lime-900' : quizAnswered && index === selectedAnswer ? 'border-red-300 bg-red-50 text-red-800' : 'border-border-soft hover:border-brand-purple-300 hover:bg-brand-purple-50'}`}>{option}</button>)}</div>{quizAnswered && <p className={`mt-3 rounded-xl px-3 py-2 text-sm ${correct ? 'bg-brand-lime-50 text-brand-lime-900' : 'bg-red-50 text-red-800'}`}>{correct ? 'Resposta correta! ' : 'Ainda não. '}{module.quiz.feedback}</p>}</Section><Section title="Desafio prático" icon={Target}><p className="text-sm leading-relaxed text-graphite-700">{module.challenge}</p><button type="button" onClick={() => setChallengeShown((value) => !value)} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-brand-purple-200 bg-brand-purple-50 px-3 py-2 text-sm font-semibold text-brand-purple-800">{challengeShown ? 'Ocultar dica' : 'Mostrar dica'}<Lightbulb className="h-4 w-4" /></button>{challengeShown && <p className="mt-3 rounded-xl bg-surface-canvas p-3 text-sm text-graphite-700">Dica: {module.hint}</p>}</Section></div><Card className="border-brand-purple-100 bg-brand-purple-50"><p className="text-xs font-semibold uppercase tracking-wide text-brand-purple-700">Resumo</p><p className="mt-1 text-sm leading-relaxed text-brand-purple-950">{module.summary}</p></Card><div className="flex items-center justify-between gap-3 border-t border-border-soft pt-5"><button type="button" disabled={!hasPrevious} onClick={onPrevious} className="inline-flex items-center gap-2 rounded-xl border border-border-soft px-3 py-2 text-sm font-semibold text-graphite-700 disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft className="h-4 w-4" />Anterior</button><span className="text-xs text-graphite-500">Módulo {module.number} de {LEARNING_MODULES.length}</span><button type="button" disabled={!hasNext} onClick={onNext} className="inline-flex items-center gap-2 rounded-xl bg-brand-purple-600 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Próximo<ArrowRight className="h-4 w-4" /></button></div></div>;
+}
 
 export function LearnPythonPage() {
-  return (
-    <div>
-      <PageHeader
-        icon={BookOpen}
-        title="Aprender Python"
-        badgeText="Área educacional • Em breve"
-        badgeVariant="purple"
-        description="Espaço educacional para os integrantes da Equipe Tech Era aprenderem Python e programação aplicada à robótica."
-      />
-
-      <StageNotice
-        tone="lime"
-        title="Trilha educacional em preparação"
-        description="Esta seção reúne a estrutura dos conteúdos que serão adicionados nas próximas etapas para ajudar a equipe a fazer a transição dos blocos para o MicroPython."
-      />
-
-      <div className="grid gap-5 md:grid-cols-2">
-        {PLANNED_MODULES.map((module) => {
-          const Icon = module.icon;
-
-          return (
-            <Card
-              key={module.title}
-              className="relative flex flex-col justify-between overflow-hidden transition-colors hover:border-brand-purple-300"
-            >
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1 bg-brand-purple-600/80"
-              />
-
-              <div className="pt-1">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-purple-200 bg-brand-purple-50 text-brand-purple-700">
-                      <Icon className="h-5 w-5" strokeWidth={1.9} />
-                    </div>
-                    <span className="font-mono text-xs font-semibold text-brand-purple-700">
-                      Trilha {module.moduleNumber}
-                    </span>
-                  </div>
-
-                  <Badge variant="purpleSoft">{module.badge}</Badge>
-                </div>
-
-                <h2 className="mt-4 text-base font-bold text-graphite-900">
-                  {module.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-graphite-600">
-                  {module.description}
-                </p>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-    </div>
-  );
+  const [selectedModule, setSelectedModule] = useState(null);
+  if (selectedModule !== null) { const module = LEARNING_MODULES[selectedModule]; return <LessonView module={module} onBack={() => setSelectedModule(null)} onPrevious={() => setSelectedModule((index) => index - 1)} onNext={() => setSelectedModule((index) => index + 1)} hasPrevious={selectedModule > 0} hasNext={selectedModule < LEARNING_MODULES.length - 1} />; }
+  return <div><PageHeader icon={BookOpen} title="Centro de aprendizagem" badgeText="Acesso público" badgeVariant="lime" description="Aprenda Python passo a passo e entenda como ideias dos blocos podem ser organizadas em código para robótica." /><Card className="mb-6 overflow-hidden border-brand-purple-200 bg-gradient-to-br from-brand-purple-50 to-white" padding="lg"><div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-purple-700">Bem-vindo à trilha</p><h2 className="mt-2 text-xl font-bold text-graphite-900">Da ideia visual ao código Python</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-graphite-700">Esta área é livre para explorar: não exige conta, não registra progresso e não substitui a documentação oficial. Leia, experimente os quizzes e tente os desafios no seu ritmo.</p></div><div className="rounded-2xl border border-brand-lime-200 bg-brand-lime-50 p-4 text-center"><p className="text-2xl font-bold text-brand-lime-800">10</p><p className="text-xs font-medium text-brand-lime-900">módulos abertos</p></div></div></Card><div className="grid gap-4 md:grid-cols-2">{LEARNING_MODULES.map((module, index) => { const Icon = module.icon; return <button key={module.number} type="button" onClick={() => setSelectedModule(index)} className="group text-left"><Card className="h-full border-transparent transition-all hover:-translate-y-0.5 hover:border-brand-purple-300 hover:shadow-md"><div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-purple-200 bg-brand-purple-50 text-brand-purple-700"><Icon className="h-5 w-5" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-mono text-xs font-semibold text-brand-purple-700">MÓDULO {String(module.number).padStart(2, '0')}</p><Badge variant="neutral">{module.difficulty}</Badge></div><h2 className="mt-2 font-bold text-graphite-900 group-hover:text-brand-purple-800">{module.title}</h2><p className="mt-1 text-sm text-graphite-600">{module.objective}</p><span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-purple-700">Abrir aula <ArrowRight className="h-3.5 w-3.5" /></span></div></div></Card></button>; })}</div><Card className="mt-6"><CardHeader icon={ExternalLink} title="Referências para continuar estudando" subtitle="Fontes externas oficiais e abertas" /><div className="flex flex-wrap gap-3">{LEARNING_SOURCES.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-border-soft px-3 py-2 text-sm font-semibold text-brand-purple-700 hover:bg-brand-purple-50">{source.label}<ExternalLink className="h-3.5 w-3.5" /></a>)}</div></Card></div>;
 }
