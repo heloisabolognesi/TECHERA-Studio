@@ -13,6 +13,9 @@ import { PublishGithubPage } from './pages/PublishGithubPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LearnPythonPage } from './pages/LearnPythonPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { getCurrentUser } from './services/adminApi';
 
 const VALID_ROUTE_IDS = new Set(NAVIGATION_ITEMS.map((item) => item.id));
 
@@ -63,6 +66,13 @@ export function App() {
   const [selectedProjectId, setSelectedProjectId] = useState(
     initialLocation.projectId
   );
+  const [currentUser, setCurrentUser] = useState(undefined);
+
+  useEffect(() => {
+    getCurrentUser()
+      .then(({ user }) => setCurrentUser(user || null))
+      .catch(() => setCurrentUser(null));
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -166,6 +176,12 @@ export function App() {
         return <PublishGithubPage onNavigate={handleNavigate} />;
       case 'historico':
         return <HistoryPage onNavigate={handleNavigate} />;
+      case 'painel-admin':
+        return currentUser?.role === 'administrator' ? (
+          <AdminDashboardPage />
+        ) : (
+          <LoginPage onAuthenticated={setCurrentUser} />
+        );
       case 'aprender-python':
         return <LearnPythonPage />;
       case 'configuracoes':
@@ -179,6 +195,15 @@ export function App() {
         );
     }
   };
+
+  if (currentUser === undefined) {
+    return <div className="flex min-h-screen items-center justify-center text-sm text-graphite-600">Carregando sessão...</div>;
+  }
+
+  const requiresLogin = ['publicar-github', 'historico'].includes(activeRoute);
+  if (requiresLogin && !currentUser) {
+    return <LoginPage onAuthenticated={setCurrentUser} />;
+  }
 
   return (
     <AppShell

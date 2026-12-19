@@ -1,0 +1,11 @@
+import { useState } from 'react';
+import { LogIn, ShieldCheck } from 'lucide-react';
+import { Card } from '../components/ui/Card';
+import { TechEraLogo } from '../components/brand/TechEraLogo';
+import { login } from '../services/adminApi';
+
+export function LoginPage({ onAuthenticated }) {
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(false);
+  async function submit(event) { event.preventDefault(); setLoading(true); setError(''); try { const result = await login(email, password); onAuthenticated(result.user); } catch (err) { setError(err.message); } finally { setLoading(false); } }
+  return <div className="flex min-h-screen items-center justify-center bg-surface-canvas px-4 py-10"><Card className="w-full max-w-md" padding="lg"><div className="mb-7 flex flex-col items-center text-center"><TechEraLogo size={58} /><h1 className="mt-4 text-2xl font-bold text-graphite-900">Entrar no Tech Era Studio</h1><p className="mt-2 text-sm text-graphite-600">Use sua conta institucional para acessar as funções autorizadas.</p></div><form onSubmit={submit} className="space-y-4"><label className="block text-sm font-medium text-graphite-700">E-mail<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 w-full rounded-xl border border-border-soft px-3 py-2.5 outline-none focus:border-brand-purple-500" /></label><label className="block text-sm font-medium text-graphite-700">Senha<input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 w-full rounded-xl border border-border-soft px-3 py-2.5 outline-none focus:border-brand-purple-500" /></label>{error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}<button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-purple-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-purple-700 disabled:opacity-60"><LogIn className="h-4 w-4" />{loading ? 'Entrando...' : 'Entrar'}</button></form><p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-graphite-500"><ShieldCheck className="h-3.5 w-3.5" />Credenciais protegidas no servidor</p></Card></div>;
+}

@@ -1,51 +1,12 @@
-import { History, ArrowRight } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { History, ExternalLink, Search } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
-import { StageNotice } from '../components/ui/StageNotice';
 import { Card, CardHeader } from '../components/ui/Card';
-import { EmptyState } from '../components/ui/EmptyState';
+import { Badge } from '../components/ui/Badge';
+import { fetchHistory } from '../services/adminApi';
 
-export function HistoryPage({ onNavigate }) {
-  return (
-    <div>
-      <PageHeader
-        icon={History}
-        title="Histórico"
-        badgeText="Registro da equipe • Em preparação"
-        badgeVariant="neutral"
-        description="Área futura para consultar o histórico de publicações de código Python feitas pela Equipe Tech Era."
-      />
-
-      <StageNotice
-        tone="purple"
-        title="Acompanhamento de publicações"
-        description="Nenhum registro fictício é exibido nesta etapa. Assim que a publicação no GitHub estiver conectada, o histórico real da equipe será mantido aqui."
-      />
-
-      <Card>
-        <CardHeader
-          icon={History}
-          title="Publicações registradas"
-          subtitle="Linha do tempo compartilhada da equipe"
-        />
-
-        <EmptyState
-          icon={History}
-          tone="purple"
-          title="Nenhuma publicação no histórico"
-          description="Quando os programas em MicroPython forem publicados nos repositórios da equipe, cada envio ficará registrado aqui com data, projeto e arquivos envolvidos."
-          hint="Histórico compartilhado • Equipe Tech Era"
-          action={
-            <button
-              type="button"
-              onClick={() => onNavigate('publicar-github')}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-purple-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-700"
-            >
-              <span>Ver área Publicar no GitHub</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.9} />
-            </button>
-          }
-        />
-      </Card>
-    </div>
-  );
+export function HistoryPage() {
+  const [records, setRecords] = useState([]); const [pagination, setPagination] = useState(null); const [status, setStatus] = useState(''); const [fileName, setFileName] = useState(''); const [page, setPage] = useState(1); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
+  useEffect(() => { setLoading(true); const params = new URLSearchParams({ page: String(page), pageSize: '15' }); if (status) params.set('status', status); if (fileName) params.set('fileName', fileName); fetchHistory(`?${params}`).then((data) => { setRecords(data.records); setPagination(data.pagination); }).catch((e) => setError(e.message)).finally(() => setLoading(false)); }, [page, status, fileName]);
+  return <div><PageHeader icon={History} title="Histórico de publicações" badgeText="Registros reais" badgeVariant="purple" description="Publicações confirmadas ou recusadas pela API do GitHub, associadas ao estudante autenticado." /><Card><CardHeader icon={Search} title="Filtros" subtitle="Consulte os registros persistidos" /><div className="grid gap-3 sm:grid-cols-3"><input value={fileName} onChange={(e) => { setPage(1); setFileName(e.target.value); }} placeholder="Nome do arquivo" className="rounded-xl border border-border-soft px-3 py-2 text-sm" /><select value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }} className="rounded-xl border border-border-soft px-3 py-2 text-sm"><option value="">Todos os status</option><option value="success">Sucesso</option><option value="failed">Falha</option></select></div></Card><Card className="mt-6" padding="none"><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-border-soft bg-surface-canvas text-xs text-graphite-600"><tr><th className="px-5 py-3">Arquivo</th><th className="px-5 py-3">Estudante</th><th className="px-5 py-3">Destino</th><th className="px-5 py-3">Data</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Links</th></tr></thead><tbody className="divide-y divide-border-soft">{loading ? <tr><td colSpan="6" className="px-5 py-8 text-center text-graphite-600">Carregando histórico...</td></tr> : error ? <tr><td colSpan="6" className="px-5 py-8 text-center text-red-700">{error}</td></tr> : records.length === 0 ? <tr><td colSpan="6" className="px-5 py-8 text-center text-graphite-600">Nenhuma publicação encontrada.</td></tr> : records.map((record) => <tr key={record.id}><td className="px-5 py-3 font-medium text-graphite-900">{record.fileName}<p className="text-xs text-graphite-500">{record.commitMessage}</p></td><td className="px-5 py-3">{record.studentName}</td><td className="px-5 py-3"><a href={record.repositoryUrl} target="_blank" rel="noreferrer" className="text-brand-purple-700 hover:underline">{record.repositoryName}</a><p className="text-xs text-graphite-500">{record.branch}</p></td><td className="whitespace-nowrap px-5 py-3 text-xs text-graphite-600">{new Date(record.createdAt).toLocaleString('pt-BR')}</td><td className="px-5 py-3"><Badge variant={record.status === 'success' ? 'lime' : 'neutral'}>{record.status === 'success' ? 'Sucesso' : 'Falha'}</Badge>{record.errorDetails && <p className="mt-1 max-w-48 text-xs text-red-700">{record.errorDetails}</p>}</td><td className="px-5 py-3">{record.githubFileUrl && <a href={record.githubFileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-purple-700">Arquivo <ExternalLink className="h-3 w-3" /></a>}{record.githubCommitUrl && <a href={record.githubCommitUrl} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-brand-purple-700">Commit</a>}</td></tr>)}</tbody></table></div>{pagination?.pages > 1 && <div className="flex items-center justify-between border-t border-border-soft px-5 py-3 text-sm"><button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-lg border px-3 py-1 disabled:opacity-40">Anterior</button><span>Página {page} de {pagination.pages}</span><button disabled={page >= pagination.pages} onClick={() => setPage((p) => p + 1)} className="rounded-lg border px-3 py-1 disabled:opacity-40">Próxima</button></div>}</Card></div>;
 }

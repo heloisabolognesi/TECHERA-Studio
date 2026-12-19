@@ -5,6 +5,7 @@ import {
   Code2,
   GitBranch,
   History,
+  ShieldCheck,
   BookOpen,
   Settings,
 } from 'lucide-react';
@@ -61,6 +62,14 @@ export const NAVIGATION_ITEMS = [
     icon: History,
     group: 'acompanhamento',
     status: 'placeholder',
+  },
+  {
+    id: 'painel-admin',
+    label: 'Painel administrativo',
+    description: 'Gestão de estudantes, repositórios e integração',
+    icon: ShieldCheck,
+    group: 'sistema',
+    status: 'active',
   },
   {
     id: 'aprender-python',
