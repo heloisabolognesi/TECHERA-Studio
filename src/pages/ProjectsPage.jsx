@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FolderKanban,
+  Code2,
   ArrowLeft,
   ArrowRight,
   FileArchive,
@@ -32,6 +33,7 @@ export function ProjectsPage({
   onNavigate,
   selectedProjectId,
   onSelectProjectId,
+  onOpenPython,
 }) {
   const [projects, setProjects] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -158,6 +160,14 @@ export function ProjectsPage({
             <Plus className="h-3.5 w-3.5" />
             <span>Importar outro projeto</span>
           </button>
+          <button
+            type="button"
+            onClick={() => onOpenPython?.(selectedProjectId)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-purple-200 bg-white px-3.5 py-2 text-xs font-semibold text-brand-purple-800 transition-colors hover:bg-brand-purple-50"
+          >
+            <Code2 className="h-3.5 w-3.5" />
+            <span>Abrir código Python</span>
+          </button>
         </div>
 
         {loadingDetail ? (
@@ -206,7 +216,7 @@ export function ProjectsPage({
             <StageNotice
               tone="lime"
               title="Arquivo original preservado e estrutura de blocos mapeada"
-              description="Inspecione o resumo do pacote, alvos, pilhas de execução, blocos, extensões, variáveis e procedimentos personalizados abaixo. A geração de MicroPython será implementada na próxima etapa."
+              description="Inspecione o resumo do pacote, alvos, pilhas de execução, blocos, extensões, variáveis e procedimentos personalizados abaixo. A geração MicroPython usa o IR persistido e mantém diagnósticos explícitos."
             />
 
             <Card>

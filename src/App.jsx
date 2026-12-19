@@ -36,6 +36,20 @@ function parseLocationFromHash() {
     };
   }
 
+  if (rawHash.startsWith('codigo-python/')) {
+    const rawId = rawHash.slice('codigo-python/'.length).trim();
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch {
+      decodedId = rawId;
+    }
+    return {
+      routeId: 'codigo-python',
+      projectId: decodedId || null,
+    };
+  }
+
   if (VALID_ROUTE_IDS.has(rawHash)) {
     return { routeId: rawHash, projectId: null };
   }
@@ -92,6 +106,19 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenPython = (projectId) => {
+    if (!projectId) {
+      handleNavigate('codigo-python');
+      return;
+    }
+
+    setActiveRoute('codigo-python');
+    setSelectedProjectId(projectId);
+    const targetHash = `#/codigo-python/${encodeURIComponent(projectId)}`;
+    if (window.location.hash !== targetHash) window.location.hash = targetHash;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSelectProjectId = (projectId) => {
     if (!projectId) {
       handleNavigate('projetos');
@@ -124,10 +151,17 @@ export function App() {
             onNavigate={handleNavigate}
             selectedProjectId={selectedProjectId}
             onSelectProjectId={handleSelectProjectId}
+            onOpenPython={handleOpenPython}
           />
         );
       case 'codigo-python':
-        return <PythonCodePage onNavigate={handleNavigate} />;
+        return (
+          <PythonCodePage
+            onNavigate={handleNavigate}
+            selectedProjectId={selectedProjectId}
+            onSelectProjectId={handleOpenPython}
+          />
+        );
       case 'publicar-github':
         return <PublishGithubPage onNavigate={handleNavigate} />;
       case 'historico':

@@ -49,6 +49,32 @@ export async function fetchTeamProjectById(projectId) {
   return payload.project;
 }
 
+export async function fetchTeamProjectMicroPython(projectId) {
+  let response;
+  try {
+    response = await fetch(
+      `/api/projects/${encodeURIComponent(projectId)}/micropython`
+    );
+  } catch {
+    throw new Error(
+      'Não foi possível conectar ao servidor local para gerar o código MicroPython.'
+    );
+  }
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(
+      payload?.error || 'Não foi possível gerar o código MicroPython deste projeto.'
+    );
+  }
+
+  if (!payload?.generation) {
+    throw new Error('Resposta inválida do servidor ao gerar o código.');
+  }
+
+  return payload.generation;
+}
+
 export async function removeTeamProject(projectId) {
   let response;
   try {

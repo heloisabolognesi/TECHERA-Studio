@@ -10,6 +10,7 @@ import {
   listStoredProjects,
   saveImportedProject,
 } from '../services/projectStorage.js';
+import { generateMicroPythonFromIR } from '../services/micropythonGenerator.js';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -174,7 +175,11 @@ export async function routeApiRequest(req, res) {
     }
 
     if (pathname.startsWith('/api/projects/')) {
-      const projectId = pathname.slice('/api/projects/'.length);
+      const projectPath = pathname.slice('/api/projects/'.length);
+      const isMicroPythonRoute = projectPath.endsWith('/micropython');
+      const projectId = isMicroPythonRoute
+        ? projectPath.slice(0, -'/micropython'.length)
+        : projectPath;
       if (!UUID_REGEX.test(projectId)) {
         throw new ValidationError(
           'Identificador de projeto inválido.',
@@ -183,7 +188,24 @@ export async function routeApiRequest(req, res) {
         );
       }
 
-      if (req.method === 'GET') {
+      if (req.method === 'GET' && isMicroPythonRoute) {
+        const project = await getStoredProjectById(projectId);
+        if (!project) {
+          throw new ValidationError(
+            'Projeto não encontrado no armazenamento da equipe.',
+            404,
+            'PROJECT_NOT_FOUND'
+          );
+        }
+
+        sendJson(res, 200, {
+          projectId,
+          generation: generateMicroPythonFromIR(project.interpretation),
+        });
+        return;
+      }
+
+      if (req.method === 'GET' && !isMicroPythonRoute) {
         const project = await getStoredProjectById(projectId);
         if (!project) {
           throw new ValidationError(
