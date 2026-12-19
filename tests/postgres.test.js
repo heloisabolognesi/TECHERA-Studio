@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isDatabaseConfigured, requireDatabase } from '../server/services/postgres.js';
+import { isDatabaseConfigured, normalizeQueryValues, requireDatabase } from '../server/services/postgres.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -25,4 +25,10 @@ test('schema PostgreSQL contém integridade relacional e não inclui credenciais
   assert.match(schema, /REFERENCES projects\(id\)/);
   assert.match(schema, /REFERENCES repositories\(id\)/);
   assert.doesNotMatch(schema, /postgresql:\/\/[^\s]+:[^\s]+@/);
+});
+
+test('consultas sem parâmetros passam array vazio compatível com pg-pool', () => {
+  assert.deepEqual(normalizeQueryValues(undefined), []);
+  assert.deepEqual(normalizeQueryValues([]), []);
+  assert.deepEqual(normalizeQueryValues(['valor']), ['valor']);
 });

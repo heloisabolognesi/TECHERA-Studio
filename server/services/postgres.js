@@ -29,8 +29,12 @@ function getPool() {
   return pool;
 }
 
-export function query(text, values = {}) {
-  return getPool().query(text, values);
+export function normalizeQueryValues(values) {
+  return values === undefined ? [] : values;
+}
+
+export function query(text, values = undefined) {
+  return getPool().query(text, normalizeQueryValues(values));
 }
 
 export async function withTransaction(task) {
