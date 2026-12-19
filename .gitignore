@@ -4,3 +4,5 @@ server/data/
 .env
 .env.*
 !.env.example
+server/data/admin.json
+server/data/migration-report-*.json

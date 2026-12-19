@@ -3,6 +3,7 @@ import { SERVER_HOST, SERVER_PORT } from './config.js';
 import { routeApiRequest } from './routes/projectsHandler.js';
 import { routeAdminRequest } from './routes/adminHandler.js';
 import { bootstrapAdmin } from './services/adminStorage.js';
+import { applySchema, isDatabaseConfigured } from './services/postgres.js';
 
 export function createAppServer() {
   return http.createServer(async (req, res) => {
@@ -36,6 +37,10 @@ const isDirectExecution =
   import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
 
 if (isDirectExecution) {
+  if (process.env.NODE_ENV === 'production' && !isDatabaseConfigured()) {
+    throw new Error('DATABASE_URL é obrigatório em produção; o fallback JSON foi desativado.');
+  }
+  if (isDatabaseConfigured()) await applySchema();
   await bootstrapAdmin();
   const server = createAppServer();
   server.listen(SERVER_PORT, SERVER_HOST, () => {
