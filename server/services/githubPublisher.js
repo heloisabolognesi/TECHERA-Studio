@@ -38,6 +38,46 @@ export async function getGithubRepository(owner, name) {
   return body;
 }
 
+async function githubList(endpoint) {
+  const response = await fetch(`${apiBase()}${endpoint}`, { headers: githubHeaders() });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(body.message || 'Não foi possível listar os repositórios no GitHub.');
+    error.statusCode = 502;
+    error.code = 'GITHUB_API_ERROR';
+    error.details = { status: response.status, message: body.message };
+    throw error;
+  }
+  return Array.isArray(body) ? body : [];
+}
+
+async function listBranches(owner, name) {
+  const branches = [];
+  for (let page = 1; ; page += 1) {
+    const pageItems = await githubList(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/branches?per_page=100&page=${page}`);
+    branches.push(...pageItems.map((branch) => branch.name).filter(Boolean));
+    if (pageItems.length < 100) break;
+  }
+  return branches;
+}
+
+export async function listGithubRepositories(owner) {
+  const normalizedOwner = String(owner || '').trim();
+  if (!normalizedOwner) throw new Error('A conta do GitHub é obrigatória.');
+  const repositories = [];
+  for (let page = 1; ; page += 1) {
+    const pageItems = await githubList(`/user/repos?visibility=all&affiliation=owner,collaborator,organization_member&per_page=100&page=${page}&sort=full_name`);
+    repositories.push(...pageItems.filter((repository) => repository.owner?.login?.toLowerCase() === normalizedOwner.toLowerCase()));
+    if (pageItems.length < 100) break;
+  }
+  return Promise.all(repositories.map(async (repository) => ({
+    owner: repository.owner.login,
+    name: repository.name,
+    url: repository.html_url || `https://github.com/${repository.owner.login}/${repository.name}`,
+    branches: await listBranches(repository.owner.login, repository.name),
+  })));
+}
+
 export async function getGithubFile({ owner, repository, branch, path }) {
   const response = await fetch(`${contentEndpoint(owner, repository, path)}?ref=${encodeURIComponent(branch)}`, { headers: githubHeaders() });
   const body = await response.json().catch(() => ({}));

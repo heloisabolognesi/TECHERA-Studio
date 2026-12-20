@@ -16,6 +16,7 @@ export const createStudent = (data) => request('/api/admin/students', { method: 
 export const updateStudent = (id, data) => request(`/api/admin/students/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) });
 export const fetchRepositories = () => request('/api/admin/repositories');
 export const createRepository = (data) => request('/api/admin/repositories', { method: 'POST', body: JSON.stringify(data) });
+export const syncRepositories = (owner) => request('/api/admin/repositories/sync', { method: 'POST', body: JSON.stringify({ owner }) });
 export const updateRepository = (id, data) => request(`/api/admin/repositories/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) });
 export const fetchIntegration = () => request('/api/admin/integration');
 export const fetchPublishRepositories = () => request('/api/repositories');

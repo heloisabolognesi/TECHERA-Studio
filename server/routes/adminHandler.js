@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { getDb, updateDb, hashPassword, publicUser, sanitizeRepository, sanitizePublication } from '../services/adminStorage.js';
 import { clearSessionCookie, getAuthenticatedUser, requireAuth, requireRole, sessionRecord, setSessionCookie } from '../services/auth.js';
 import { verifyPassword } from '../services/adminStorage.js';
-import { getGithubFile, getGithubRepository, publishFile } from '../services/githubPublisher.js';
+import { getGithubFile, getGithubRepository, listGithubRepositories, publishFile } from '../services/githubPublisher.js';
 import { getStoredProjectById } from '../services/projectStorage.js';
 import { generateMicroPythonFromIR } from '../services/micropythonGenerator.js';
 
@@ -61,6 +61,18 @@ export async function routeAdminRequest(req, res) {
   const studentMatch = path.match(/^\/api\/admin\/students\/([^/]+)$/);
   if (studentMatch && req.method === 'PATCH') { const data = await readJson(req); const student = await updateDb((db) => { const item = db.users.find((u) => u.id === studentMatch[1] && u.role === 'student'); if (!item) throw fail('Aluno não encontrado.', 404, 'STUDENT_NOT_FOUND'); if (data.name !== undefined) item.name = safeText(data.name, 'nome'); if (data.active !== undefined) item.active = Boolean(data.active); if (data.password) { const credentials = hashPassword(safeText(data.password, 'senha', 200)); item.passwordSalt = credentials.salt; item.passwordHash = credentials.hash; } item.updatedAt = new Date().toISOString(); return item; }); sendJson(res, 200, { student: publicUser(student) }); return true; }
   if (req.method === 'GET' && path === '/api/admin/repositories') { const db = await getDb(); sendJson(res, 200, { repositories: db.repositories.map(sanitizeRepository) }); return true; }
+  if (req.method === 'POST' && path === '/api/admin/repositories/sync') {
+    const data = await readJson(req); const owner = safeText(data.owner, 'proprietário', 100); const githubRepositories = await listGithubRepositories(owner);
+    const repositories = await updateDb((db) => githubRepositories.map((githubRepository) => {
+      const existing = db.repositories.find((repository) => repository.owner.toLowerCase() === githubRepository.owner.toLowerCase() && repository.name === githubRepository.name);
+      const now = new Date().toISOString();
+      const item = existing || { id: crypto.randomUUID(), createdAt: now };
+      Object.assign(item, { owner: githubRepository.owner, name: githubRepository.name, url: githubRepository.url, branches: githubRepository.branches.length ? githubRepository.branches : ['main'], active: true, updatedAt: now });
+      if (!existing) db.repositories.push(item);
+      return item;
+    }));
+    sendJson(res, 200, { owner, synchronized: repositories.length, repositories: repositories.map(sanitizeRepository) }); return true;
+  }
   if (req.method === 'POST' && path === '/api/admin/repositories') { const data = await readJson(req); const owner = safeText(data.owner, 'proprietário', 100); const name = safeText(data.name, 'repositório', 100); const branches = Array.isArray(data.branches) && data.branches.length ? data.branches.map((b) => safeText(b, 'branch', 100)) : ['main']; const github = await getGithubRepository(owner, name); const now = new Date().toISOString(); const repository = await updateDb((db) => { if (db.repositories.some((r) => r.owner === owner && r.name === name)) throw fail('Este repositório já está autorizado.', 409, 'DUPLICATE_REPOSITORY'); const item = { id: crypto.randomUUID(), owner, name, url: github.html_url || `https://github.com/${owner}/${name}`, branches, active: true, createdAt: now, updatedAt: now }; db.repositories.push(item); return item; }); sendJson(res, 201, { repository: sanitizeRepository(repository) }); return true; }
   const repoMatch = path.match(/^\/api\/admin\/repositories\/([^/]+)$/);
   if (repoMatch && req.method === 'PATCH') { const data = await readJson(req); const repository = await updateDb((db) => { const item = db.repositories.find((r) => r.id === repoMatch[1]); if (!item) throw fail('Repositório não encontrado.', 404, 'REPOSITORY_NOT_FOUND'); if (data.branches) item.branches = data.branches.map((b) => safeText(b, 'branch', 100)); if (data.active !== undefined) item.active = Boolean(data.active); item.updatedAt = new Date().toISOString(); return item; }); sendJson(res, 200, { repository: sanitizeRepository(repository) }); return true; }
