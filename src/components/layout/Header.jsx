@@ -1,9 +1,12 @@
-import { Menu, FileCode2 } from 'lucide-react';
+import { Menu, FileCode2, Moon, Sun } from 'lucide-react';
 import { TEAM_INFO } from '../../constants/team';
 import { TechEraLogo } from '../brand/TechEraLogo';
+import { useTheme } from '../theme/ThemeProvider';
 import { Badge } from '../ui/Badge';
 
 export function Header({ currentNavItem, onOpenMobileMenu }) {
+  const { isDark, toggleTheme } = useTheme();
+
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border-soft bg-white/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
@@ -28,6 +31,16 @@ export function Header({ currentNavItem, onOpenMobileMenu }) {
 
       {/* Right side: target software indicator & shared Tech Era Team badge */}
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+          title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border-soft bg-surface-canvas text-graphite-700 transition-colors hover:bg-brand-purple-50 hover:text-brand-purple-700"
+        >
+          {isDark ? <Sun className="h-4.5 w-4.5" strokeWidth={1.9} /> : <Moon className="h-4.5 w-4.5" strokeWidth={1.9} />}
+        </button>
+
         <div className="hidden items-center gap-1.5 rounded-xl border border-border-soft bg-surface-canvas px-3 py-1.5 text-xs font-medium text-graphite-700 md:flex">
           <FileCode2 className="h-3.5 w-3.5 text-brand-purple-600" strokeWidth={1.9} />
           <span>{TEAM_INFO.targetSoftware}</span>

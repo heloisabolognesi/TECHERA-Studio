@@ -45,6 +45,19 @@
 }
 
 @layer base {
+  html.dark {
+    --color-graphite-950: #f3f1fb;
+    --color-graphite-900: #f1eff8;
+    --color-graphite-800: #ded9ee;
+    --color-graphite-700: #c5bfd9;
+    --color-graphite-600: #aaa3c2;
+    --color-graphite-500: #918aa9;
+    --color-surface-canvas: #151322;
+    --color-surface-card: #211d31;
+    --color-surface-muted: #2a2540;
+    --color-border-soft: #40385a;
+  }
+
   html,
   body {
     font-family: var(--font-sans);
@@ -62,5 +75,32 @@
   a:focus-visible {
     outline: 2px solid var(--color-brand-purple-500);
     outline-offset: 2px;
+  }
+
+  html.dark .bg-white,
+  html.dark .bg-white\/95 {
+    background-color: var(--color-surface-card);
+  }
+
+  html.dark .bg-white\/80,
+  html.dark .bg-white\/75 {
+    background-color: color-mix(in srgb, var(--color-surface-card) 88%, transparent);
+  }
+
+  html.dark .hover\:bg-surface-canvas\/60:hover,
+  html.dark .hover\:bg-surface-canvas:hover {
+    background-color: var(--color-surface-muted);
+  }
+
+  html.dark input,
+  html.dark textarea,
+  html.dark select {
+    background-color: var(--color-surface-card);
+    color: var(--color-graphite-900);
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: var(--color-graphite-500);
   }
 }
